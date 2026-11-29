@@ -212,6 +212,7 @@
         </form>
         <button class="text-btn" id="forgotPassword">Forgot password?</button>
         <div id="authMessage" class="message" role="status"></div>
+        <button class="text-btn hidden" id="authResend" type="button">Resend confirmation email</button>
         <div class="auth-foot"><span id="switchPrompt">Already have an account?</span><button class="text-btn" id="switchAuth">Log in</button></div>
       </div>
     </section>
@@ -1143,9 +1144,22 @@ async function vbAfterAuth(authUser){
 }
 async function vibeitySignUp(email,password,name,error,success){
   const {data,error:err}=await vibeitySupabase.auth.signUp({email,password,options:{data:{name},emailRedirectTo:location.origin+location.pathname}});
-  if(err){error(err.message);return}
-  if(data.session&&data.user){success("Account created. Setting up your profile…");await vbAfterAuth(data.user)}
-  else success("Account created. Check your email, click the confirmation link, then log in.");
+  if(err){
+    const m=err.message||"";
+    if(/rate limit|too many|seconds/i.test(m))error("Too many emails were requested. Please wait a few minutes, then try again.");
+    else if(/already (been )?registered|already exists/i.test(m))error("This email already has an account. Log in instead, or tap Forgot password.");
+    else if(/sending|smtp|mail/i.test(m))error("We couldn't send the confirmation email right now. Please try again in a few minutes.");
+    else error(m);
+    return;
+  }
+  if(data.session&&data.user){success("Account created. Setting up your profile…");await vbAfterAuth(data.user);return}
+  // For an email that already has an account Supabase answers "success", sends nothing, and returns no identities
+  if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
+    error("This email already has an account. Log in instead, or tap Forgot password.");
+    if(window.vbShowResend)window.vbShowResend(false);return;
+  }
+  success("We sent a confirmation link to "+email+". Open it, then log in. If you don't see it, check Spam or Promotions.");
+  if(window.vbShowResend)window.vbShowResend(true,email);
 }
 async function vibeitySignIn(email,password,error){
   const {data,error:err}=await vibeitySupabase.auth.signInWithPassword({email,password});
@@ -2257,6 +2271,22 @@ async function vbContactsPermission(u,buttons){
     saveState();
   })();
 
+  /* ---------- confirmation email: resend with a short wait ---------- */
+  (function(){
+    const btn=document.getElementById("authResend");let mail="",t=null,left=0;
+    const label=()=>{btn.textContent=left>0?"Resend confirmation email ("+left+"s)":"Resend confirmation email";btn.disabled=left>0};
+    function cool(n){left=n;label();clearInterval(t);t=setInterval(()=>{left--;label();if(left<=0)clearInterval(t)},1000)}
+    window.vbShowResend=(on,email)=>{btn.classList.toggle("hidden",!on);if(on){mail=email;cool(60)}};
+    btn.onclick=async()=>{
+      if(left>0||!mail)return;btn.disabled=true;btn.textContent="Sending…";
+      try{
+        const {error}=await vibeitySupabase.auth.resend({type:"signup",email:mail,options:{emailRedirectTo:location.origin+location.pathname}});
+        if(error)throw error;
+        document.getElementById("authMessage").textContent="Sent again to "+mail+". Check Spam or Promotions too.";
+      }catch(e){document.getElementById("authMessage").textContent=/rate limit|seconds/i.test(e.message||"")?"Too many emails were requested. Please wait a few minutes, then try again.":"We couldn't send the email right now. Please try again in a few minutes."}
+      cool(60);
+    };
+  })();
   /* ---------- 3. video cover pictures ---------- */
   window.vbMakePoster=function(file,at){
     return new Promise(res=>{
