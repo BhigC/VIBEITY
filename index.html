@@ -389,7 +389,7 @@
       {title:"Find friends from contacts",description:"Optional. Contact access depends on browser/device support.",key:"contacts",optional:true,html:()=>`<div class="two-col"><button class="btn btn-outline" data-permission="contacts">Choose contacts</button><button class="btn btn-outline" data-value="declined">Skip contacts</button></div><p class="subtle">Some browsers don't support contact selection.</p>`},
       {title:"Add your photos",description:"Add a profile photo and up to three extra photos or videos. This step is optional.",key:"photos",optional:true,html:()=>`<label class="field"><span>Profile photo</span><input id="stepPhoto" type="file" accept="image/*"></label><label class="field"><span>Up to 3 additional photos/videos</span><input id="stepExtras" type="file" accept="image/*,video/*" multiple></label>`},
       {title:"What's your profession?",description:"Let friends know what you do. Jobs can come in.",key:"profession",optional:true,html:()=>`<label class="field"><span>Profession</span><input id="stepValue" maxlength="100" placeholder="e.g. Student, designer, engineer"></label>`},
-      {title:"Where are you from?",description:"Choose your state and city. This is optional.",key:"location",optional:true,html:()=>`<label class="field"><span>State</span><input id="stepState" maxlength="80" placeholder="State"></label><label class="field"><span>City</span><input id="stepCity" maxlength="80" placeholder="City"></label>`},
+      {title:"Where are you from?",description:"Tap a box and search. Pick your state first, then your city. This is optional.",key:"location",optional:true,html:()=>`<label class="field"><span>State</span><input id="stepState" maxlength="80" placeholder="Search your state" autocomplete="off"></label><label class="field"><span>City</span><input id="stepCity" maxlength="80" placeholder="Search your city or town" autocomplete="off"></label>`},
       {title:"Choose your username",description:"This is how people can find you. Use letters, numbers, dots or underscores.",key:"username",optional:false,html:()=>`<label class="field"><span>Username</span><input id="stepValue" maxlength="30" pattern="[A-Za-z0-9_.]+" placeholder="yourusername"></label>`},
       {title:"Write your bio",description:"Tell others what's interesting about you.",key:"bio",optional:true,html:()=>`<label class="field"><span>Your bio</span><textarea id="stepValue" maxlength="300" rows="4" placeholder="A little about you…"></textarea></label>`},
       {title:"Community agreement",description:"Before joining, you'll need to accept VIBEITY's terms, data policy and community guidelines. Final policy text can be added when you provide it.",key:"terms",optional:false,html:()=>`<p class="subtle">Please review the final Terms and Conditions, Data Policy and Community Guidelines before launch.</p><label style="display:flex;gap:10px;align-items:flex-start;line-height:1.5"><input id="stepTerms" type="checkbox" style="margin-top:5px"> <span>I agree to the Terms and Conditions, Data Policy and Community Guidelines.</span></label>`}
@@ -1980,13 +1980,15 @@ function compressBlob(file,max,q){return new Promise((res,rej)=>{const img=new I
 /* ===== VIBEITY: Facebook-style post screen, crop + trim, contextual search, cover photo, speed, helpers ===== */
 function vbUnsupported(kind){
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua),inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|Line\/|; wv\)/i.test(ua);
+  if(kind==="contacts"){
+    UI.openSheet("Invite friends instead",`<div class="sheet-body-pad"><p class="sheet-p">${ios?"iPhone doesn't let websites open your contact list. That is Apple's rule, not a problem with VIBEITY.":"This browser doesn't let websites open your contact list. Picking contacts only works in Chrome on Android."}</p><p class="sheet-p">You can still invite friends. Tap <b>Share</b> and send your link on WhatsApp, Messages or anywhere you like.</p><button class="btn btn-primary btn-full" type="button" id="vbInvite">Share invite link</button><button class="btn btn-outline btn-full" type="button" id="vbCopyInvite">Copy invite link</button><button class="text-btn" type="button" id="vbUnsOk" style="display:block;margin:14px auto 0">Skip for now</button></div>`,"");
+    return;
+  }
   const list=[];
   if(inApp)list.push("You seem to have opened VIBEITY inside another app. Open the link in Chrome or Safari instead.");
-  if(kind==="notifications"){
-    if(ios)list.push("On iPhone: tap Share, choose Add to Home Screen, then open VIBEITY from your Home Screen. Notifications work from there (iOS 16.4 or newer).");
-    else list.push("Use the latest Chrome, Edge or Firefox on your phone or computer.");
-  }else list.push("Contact picking only works in Chrome on Android. On other browsers, invite friends with a link instead.");
-  UI.openSheet(kind==="notifications"?"Notifications aren't available here":"Your contacts aren't available here",`<div class="sheet-body-pad"><p class="sheet-p">${kind==="notifications"?"This browser can't show notifications for VIBEITY.":"This browser can't open your contact list."}</p><ul class="how">${list.map(x=>`<li>${x}</li>`).join("")}</ul>${kind==="contacts"?`<button class="btn btn-outline btn-full" type="button" id="vbInvite">Share an invite link</button>`:""}<button class="btn btn-primary btn-full" type="button" id="vbUnsOk">OK, continue</button><p class="sheet-p">You can turn this on later.</p></div>`,"");
+  if(ios)list.push("On iPhone: tap Share, choose Add to Home Screen, then open VIBEITY from your Home Screen. Notifications work from there (iOS 16.4 or newer).");
+  else list.push("Use the latest Chrome, Edge or Firefox on your phone or computer.");
+  UI.openSheet("Notifications aren't available here",`<div class="sheet-body-pad"><p class="sheet-p">This browser can't show notifications for VIBEITY.</p><ul class="how">${list.map(x=>`<li>${x}</li>`).join("")}</ul><button class="btn btn-primary btn-full" type="button" id="vbUnsOk">OK, continue</button><p class="sheet-p">You can turn this on later.</p></div>`,"");
 }
 async function vbContactsPermission(u,buttons){
   const sel=on=>buttons.forEach(b=>b.classList.toggle("choice-selected",on));
@@ -2236,7 +2238,9 @@ async function vbContactsPermission(u,buttons){
   /* ---------- small helpers ---------- */
   document.addEventListener("click",e=>{
     if(e.target.closest("#vbUnsOk"))U.closeSheet();
-    if(e.target.closest("#vbInvite")){const url=location.origin+location.pathname;if(navigator.share)navigator.share({title:"VIBEITY",text:"Join me on VIBEITY",url}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(url).then(()=>toast("Invite link copied."),()=>toast(url))}
+    if(e.target.closest("#vbInvite")||e.target.closest("#vbCopyInvite")){const url=location.origin+location.pathname,msg="Join me on VIBEITY, a place to meet new people and make friends: "+url;
+      if(e.target.closest("#vbInvite")&&navigator.share)navigator.share({title:"VIBEITY",text:"Join me on VIBEITY, a place to meet new people and make friends.",url}).catch(()=>{});
+      else if(navigator.clipboard)navigator.clipboard.writeText(msg).then(()=>toast("Invite link copied. Paste it in WhatsApp or Messages."),()=>toast(url));else toast(url)}
   });
   window.vbSearch={open:openSearch};
   /* the reel area ends exactly where the bottom bar begins */
@@ -2531,6 +2535,145 @@ async function vbContactsPermission(u,buttons){
     if(e.target.closest("#ntReadAll")){markRead(list.filter(r=>!r.read_at).map(r=>r.id));document.querySelectorAll("#uiSheetBody .nt-row").forEach(el=>{el.classList.remove("unread");const d=el.querySelector(".nt-dot");if(d)d.remove()})}
   });
   window.vbNotifCenter={open:center,reload:load,list:()=>list};
+})();
+
+</script>
+<script>
+/* ===== VIBEITY: searchable state + city lists, hold for 2x speed, double-tap a tab to refresh ===== */
+(function(){
+  const U=window.UI;
+  const NG={
+"Abia":["Aba","Umuahia","Arochukwu","Ohafia","Bende","Isuikwuato","Ukwa","Umunneochi","Item","Nkporo","Isiala Ngwa","Ikwuano"],
+"Adamawa":["Yola","Jimeta","Mubi","Numan","Ganye","Michika","Song","Gombi","Mayo-Belwa","Girei","Hong","Demsa","Jada","Toungo"],
+"Akwa Ibom":["Uyo","Eket","Ikot Ekpene","Oron","Abak","Ikot Abasi","Itu","Etinan","Esit Eket","Ibeno","Mkpat Enin","Nsit Ibom","Ikono","Onna"],
+"Anambra":["Awka","Onitsha","Nnewi","Ekwulobia","Agulu","Ihiala","Nkpor","Obosi","Oba","Ogidi","Igbo-Ukwu","Otuocha","Umuleri","Nise","Amawbia","Neni"],
+"Bauchi":["Bauchi","Azare","Misau","Katagum","Jama'are","Ningi","Tafawa Balewa","Alkaleri","Darazo","Gamawa","Bogoro","Dass","Toro","Zaki"],
+"Bayelsa":["Yenagoa","Brass","Ogbia","Sagbama","Nembe","Ekeremor","Kolokuma","Opokuma","Amassoma","Kaiama","Twon-Brass","Okaka"],
+"Benue":["Makurdi","Gboko","Otukpo","Katsina-Ala","Vandeikya","Adikpo","Oju","Ugbokpo","Aliade","Zaki-Biam","Ukum","Okpokwu","Igumale","Ado"],
+"Borno":["Maiduguri","Bama","Biu","Dikwa","Gwoza","Konduga","Monguno","Damboa","Kukawa","Ngala","Askira","Mafa","Bayo","Shani"],
+"Cross River":["Calabar","Ogoja","Ikom","Obudu","Akamkpa","Ugep","Ikang","Obanliku","Obubra","Bekwarra","Yakurr","Boki","Akpabuyo","Ito"],
+"Delta":["Asaba","Warri","Sapele","Ughelli","Agbor","Effurun","Abraka","Oghara","Kwale","Burutu","Ozoro","Koko","Ogwashi-Uku","Issele-Uku","Okpanam","Ugbolu"],
+"Ebonyi":["Abakaliki","Afikpo","Onueke","Ezzamgbo","Ishiagu","Effium","Ikwo","Ohaozara","Ohaukwu","Isinkwo","Uburu","Nkalagu"],
+"Edo":["Benin City","Auchi","Ekpoma","Uromi","Igarra","Irrua","Sabongida-Ora","Ubiaja","Okada","Ewohimi","Fugar","Igueben","Egor","Ikpoba Okha","Agenebode","Iyuku"],
+"Ekiti":["Ado-Ekiti","Ikere-Ekiti","Ijero-Ekiti","Ise-Ekiti","Oye-Ekiti","Aramoko-Ekiti","Omuo-Ekiti","Ikole-Ekiti","Efon-Alaaye","Ilawe-Ekiti","Emure-Ekiti","Ipoti-Ekiti","Ido-Ekiti","Ijan-Ekiti"],
+"Enugu":["Enugu","Nsukka","Agbani","Oji River","Awgu","Udi","Ninth Mile","Eha-Amufu","Obollo-Afor","Amagunze","Ezeagu","Mbu","Emene","Abakpa Nike","Ogui","Uzo-Uwani"],
+"FCT (Abuja)":["Abuja","Gwagwalada","Kuje","Bwari","Kubwa","Karu","Nyanya","Lugbe","Wuse","Garki","Maitama","Asokoro","Jabi","Gwarinpa","Lokogoma","Kwali","Abaji","Dutse-Alhaji","Utako","Apo"],
+"Gombe":["Gombe","Kumo","Billiri","Dukku","Kaltungo","Bajoga","Deba","Akko","Balanga","Nafada","Pindiga","Kwami"],
+"Imo":["Owerri","Orlu","Okigwe","Mbaise","Oguta","Mgbidi","Ngor Okpala","Nkwerre","Oru","Ihitte-Uboma","Isiala Mbano","Ideato","Mbieri","Orsu"],
+"Jigawa":["Dutse","Hadejia","Gumel","Kazaure","Ringim","Birnin Kudu","Babura","Gwaram","Kiyawa","Maigatari","Birniwa","Gagarawa","Kafin Hausa","Miga"],
+"Kaduna":["Kaduna","Zaria","Kafanchan","Kagoro","Sabon Gari","Ikara","Soba","Birnin Gwari","Makarfi","Saminaka","Zonkwa","Kachia","Kajuru","Jema'a"],
+"Kano":["Kano","Wudil","Gwarzo","Rano","Bichi","Dambatta","Gaya","Kura","Karaye","Tudun Wada","Rimin Gado","Gezawa","Dawakin Tofa","Sumaila"],
+"Katsina":["Katsina","Daura","Funtua","Malumfashi","Dutsin-Ma","Kankia","Mashi","Mani","Bakori","Jibia","Kafur","Batsari","Danja","Kusada"],
+"Kebbi":["Birnin Kebbi","Argungu","Jega","Yauri","Zuru","Koko","Bunza","Gwandu","Bagudo","Kalgo","Maiyama","Shanga","Dakingari","Ribah"],
+"Kogi":["Lokoja","Okene","Kabba","Idah","Ankpa","Dekina","Ajaokuta","Isanlu","Egbe","Ogaminana","Anyigba","Koton Karfe","Ayetoro Gbede","Aiyetoro Kiri"],
+"Kwara":["Ilorin","Offa","Omu-Aran","Jebba","Lafiagi","Patigi","Kaiama","Bode Saadu","Share","Ajasse-Ipo","Erin-Ile","Oke-Ode","Ora","Shonga"],
+"Lagos":["Ikeja","Lagos Island","Victoria Island","Lekki","Ajah","Surulere","Yaba","Ikorodu","Badagry","Epe","Apapa","Oshodi","Mushin","Maryland","Ojota","Festac","Alimosho","Ipaja","Agege","Ketu","Gbagada","Magodo","Ojodu","Isolo","Ojo","Egbeda","Iyana-Ipaja","Sangotedo","Ikoyi","Ilupeju","Oworonshoki","Ogudu"],
+"Nasarawa":["Lafia","Keffi","Akwanga","Karu","Nasarawa Eggon","Doma","Mararaba","Toto","Obi","Wamba","Awe","Kokona","Nasarawa","Garaku"],
+"Niger":["Minna","Bida","Suleja","Kontagora","Lapai","New Bussa","Mokwa","Agaie","Zungeru","Wushishi","Paiko","Tegina","Kagara","Rijau"],
+"Ogun":["Abeokuta","Ijebu-Ode","Sagamu","Ota","Ilaro","Ifo","Ijebu-Igbo","Ayetoro","Mowe","Ibafo","Sango-Ota","Iperu","Ode-Remo","Imeko","Idiroko","Ago-Iwoye","Ikenne","Ewekoro"],
+"Ondo":["Akure","Ondo","Owo","Ikare","Okitipupa","Ore","Ifon","Idanre","Igbokoda","Ilare","Akungba","Ode-Irele","Ikare-Akoko","Ilutitun","Oka-Akoko","Ile-Oluji"],
+"Osun":["Osogbo","Ile-Ife","Ilesa","Ede","Iwo","Ikirun","Ila-Orangun","Ejigbo","Ikire","Ilobu","Iree","Gbongan","Ipetu-Ijesa","Modakeke","Ikirun","Ora-Igbomina"],
+"Oyo":["Ibadan","Ogbomosho","Oyo","Iseyin","Saki","Igboho","Eruwa","Kisi","Igbo-Ora","Lanlate","Fiditi","Okeho","Ago-Are","Awe","Moniya","Akinyele","Lagelu","Ibarapa","Iwere-Ile","Ilora"],
+"Plateau":["Jos","Bukuru","Pankshin","Shendam","Mangu","Barkin Ladi","Langtang","Wase","Bokkos","Kanke","Vom","Heipang","Ganawuri","Kwa"],
+"Rivers":["Port Harcourt","Obio-Akpor","Bonny","Ahoada","Omoku","Okrika","Eleme","Degema","Bori","Oyigbo","Isiokpo","Buguma","Choba","Rumuokoro","Trans-Amadi","Ogoni","Nkpolu"],
+"Sokoto":["Sokoto","Tambuwal","Wurno","Gwadabawa","Illela","Goronyo","Rabah","Bodinga","Wamako","Yabo","Kware","Gada","Isa","Sabon Birni"],
+"Taraba":["Jalingo","Wukari","Bali","Takum","Gembu","Mutum Biyu","Zing","Lau","Karim Lamido","Ibi","Donga","Sardauna","Gassol","Yorro"],
+"Yobe":["Damaturu","Potiskum","Gashua","Nguru","Geidam","Gujba","Fika","Bade","Yunusari","Buni Yadi","Machina","Jakusko","Nangere","Tarmuwa"],
+"Zamfara":["Gusau","Kaura Namoda","Anka","Talata Mafara","Bakura","Maru","Tsafe","Bungudu","Zurmi","Shinkafi","Gummi","Maradun","Bukkuyum","Dansadau"]
+};
+
+  const STATES=Object.keys(NG).sort(),ABROAD="Outside Nigeria",ALLC=[];
+  STATES.forEach(s=>NG[s].forEach(c=>ALLC.push({c,s})));
+  const stateOf=v=>STATES.find(s=>s.toLowerCase()===String(v||"").trim().toLowerCase());
+  const PAIR={stepState:"stepCity",stepCity:"stepState",profileState:"profileCity",profileCity:"profileState"};
+
+  /* ---------- 1. searchable state / city lists ---------- */
+  const dd=document.createElement("div");dd.id="comboList";dd.className="combo hidden";dd.setAttribute("role","listbox");document.body.appendChild(dd);
+  let cur=null,items=[],act=-1;
+  const norm=s=>String(s).toLowerCase();
+  function options(input){
+    const isState=input.id.endsWith("State"),q=norm(input.value.trim()),typed=input.value.trim();let list;
+    if(isState)list=[...STATES.map(s=>({label:s,sub:NG[s].length+" cities",value:s})),{label:ABROAD,sub:"",value:ABROAD}];
+    else{
+      const other=document.getElementById(PAIR[input.id]),st=other?stateOf(other.value):null;
+      list=st?NG[st].map(c=>({label:c,sub:st,value:c,state:st})):ALLC.map(x=>({label:x.c,sub:x.s,value:x.c,state:x.s}));
+    }
+    if(q)list=list.filter(o=>norm(o.label).includes(q)).sort((a,b)=>(norm(b.label).startsWith(q)?1:0)-(norm(a.label).startsWith(q)?1:0)||a.label.localeCompare(b.label));
+    list=list.slice(0,60);
+    if(typed&&!list.some(o=>norm(o.label)===q))list.push({label:"Use “"+typed+"”",sub:"not in the list",value:typed,custom:true,state:null});
+    return list;
+  }
+  function place(){
+    if(!cur)return;const r=cur.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight),below=vh-r.bottom-10;
+    dd.style.left=r.left+"px";dd.style.width=r.width+"px";
+    if(below<170&&r.top>below){dd.style.top="auto";dd.style.bottom=(innerHeight-r.top+4)+"px";dd.style.maxHeight=Math.min(300,r.top-14)+"px"}
+    else{dd.style.bottom="auto";dd.style.top=(r.bottom+4)+"px";dd.style.maxHeight=Math.max(150,Math.min(300,below))+"px"}
+  }
+  function draw(){
+    if(!cur)return;items=options(cur);act=-1;
+    dd.innerHTML=items.length?items.map((o,i)=>`<button type="button" class="combo-opt${o.custom?" custom":""}" role="option" data-i="${i}"><span>${escapeHTML(o.label)}</span><small>${escapeHTML(o.sub||"")}</small></button>`).join(""):'<div class="combo-empty">No match. Keep typing.</div>';
+    dd.classList.remove("hidden");place();
+  }
+  function close(){dd.classList.add("hidden");cur=null}
+  function pick(i){
+    const o=items[i];if(!o||!cur)return;const input=cur,otherId=PAIR[input.id],other=document.getElementById(otherId);
+    input.value=o.value;
+    if(!input.id.endsWith("State")&&o.state&&other&&!stateOf(other.value))other.value=o.state;
+    input.dispatchEvent(new Event("input",{bubbles:true}));if(other)other.dispatchEvent(new Event("input",{bubbles:true}));
+    const wasState=input.id.endsWith("State");close();
+    if(wasState&&other&&o.value!==ABROAD){other.value="";other.focus()}   // pick the state, then straight on to the city
+  }
+  document.addEventListener("focusin",e=>{if(e.target.id in PAIR){cur=e.target;e.target.setAttribute("autocomplete","off");draw()}else if(!e.target.closest("#comboList"))close()});
+  document.addEventListener("input",e=>{if(e.target.id in PAIR){cur=e.target;draw()}});
+  document.addEventListener("click",e=>{if(e.target.id in PAIR&&dd.classList.contains("hidden")){cur=e.target;draw()}});
+  document.addEventListener("pointerdown",e=>{if(e.target.closest("#comboList"))e.preventDefault();else if(!(e.target.id in PAIR))close()},true);
+  dd.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b)pick(+b.dataset.i)});
+  document.addEventListener("keydown",e=>{
+    if(!cur||dd.classList.contains("hidden"))return;
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();act=Math.max(0,Math.min(items.length-1,act+(e.key==="ArrowDown"?1:-1)));dd.querySelectorAll(".combo-opt").forEach((el,i)=>el.classList.toggle("on",i===act));const el=dd.querySelector(".combo-opt.on");if(el)el.scrollIntoView({block:"nearest"})}
+    else if(e.key==="Enter"&&act>=0){e.preventDefault();pick(act)}
+    else if(e.key==="Escape")close();
+  });
+  addEventListener("resize",place);addEventListener("scroll",place,true);if(window.visualViewport)visualViewport.addEventListener("resize",place);
+  window.vbPlaces={states:STATES,cities:s=>NG[s]||[]};
+
+  /* ---------- 2. touch and hold = 2x speed ---------- */
+  document.body.insertAdjacentHTML("beforeend",'<div id="speedInd" class="speed-ind hidden" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6l8 6-8 6zM12 6l8 6-8 6z"/></svg><b>2×</b></div>');
+  const ind=document.getElementById("speedInd");let timer=null,holding=null,sx=0,sy=0,suppressOnce=false;
+  const hit=e=>{const r=e.target.closest&&e.target.closest(".reel");if(!r||e.target.closest("button,a,.reel-actions,.reel-info,.reel-mute"))return null;return r.querySelector("video")};
+  document.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    const v=hit(e);if(!v)return;sx=e.clientX;sy=e.clientY;clearTimeout(timer);
+    timer=setTimeout(()=>{if(v.paused)return;holding=v;v.playbackRate=2;ind.classList.remove("hidden");if(navigator.vibrate)try{navigator.vibrate(12)}catch(x){}},320);
+  },true);
+  document.addEventListener("pointermove",e=>{if(!holding&&timer&&(Math.abs(e.clientX-sx)>12||Math.abs(e.clientY-sy)>12)){clearTimeout(timer);timer=null}},true);
+  function endHold(){clearTimeout(timer);timer=null;if(holding){holding.playbackRate=1;holding=null;ind.classList.add("hidden");suppressOnce=true;setTimeout(()=>{suppressOnce=false},350)}}
+  ["pointerup","pointercancel","pointerleave"].forEach(t=>document.addEventListener(t,endHold,true));
+  addEventListener("blur",endHold);document.addEventListener("visibilitychange",()=>{if(document.hidden)endHold()});
+  document.addEventListener("click",e=>{if(suppressOnce){suppressOnce=false;e.stopPropagation();e.preventDefault()}},true);   // letting go must not pause the video
+  document.addEventListener("contextmenu",e=>{if(hit(e)||e.target.closest&&e.target.closest(".reel"))e.preventDefault()});
+
+  /* ---------- 3. double-tap a tab: refresh it and go to the top ---------- */
+  const nav=document.getElementById("bottomNav"),last={};
+  function toTop(page){
+    window.scrollTo({top:0,behavior:"smooth"});
+    const pg=document.getElementById("page-"+page);if(pg)pg.querySelectorAll("*").forEach(el=>{if(el.scrollTop>0)el.scrollTop=0});
+    const f=document.getElementById("reelsFeed");if(page==="reels"&&f)f.scrollTop=0;
+  }
+  function refresh(page){
+    const me=state.user&&state.user.id;
+    if(page==="reels"){if(window.vbCloud)window.vbCloud._fresh=false;renderFeed()}
+    else if(page==="chats"){try{activeChatId=null}catch(e){}showPage("chats")}
+    else if(page==="profile"){renderProfile();if(window.vbCloud&&me)window.vbCloud.userLoad(me).then(()=>renderProfile())}
+    else showPage(page);
+    toTop(page);setTimeout(()=>toTop(page),250);
+    toast(page==="reels"?"Fresh reels loaded":"Refreshed");
+  }
+  nav.addEventListener("click",e=>{
+    const b=e.target.closest(".nav-item");if(!b)return;
+    const page=b.dataset.page,now=Date.now(),wasThere=U.getPage()===page;
+    if(last[page]&&now-last[page]<400&&wasThere){last[page]=0;refresh(page)}else last[page]=now;
+  },true);
 })();
 
 </script>
@@ -3708,5 +3851,19 @@ body.on-reels .app-shell{padding-bottom:0}
 .nt-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:var(--pink)}
 .how-num{list-style:decimal}
 .how-num li{margin-bottom:8px}
+
+</style>
+<style>
+/* ===== update 14: searchable places, hold-to-2x, no text selection while holding ===== */
+.combo{position:fixed;z-index:400;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.55);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.combo-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:12px 14px;text-align:left;color:var(--text);font-size:1rem}
+.combo-opt:last-child{border-bottom:0}
+.combo-opt small{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.combo-opt:hover,.combo-opt.on{background:rgba(255,61,110,.12)}
+.combo-opt.custom span{color:var(--softpink)}
+.combo-empty{padding:14px;color:var(--muted)}
+.reel,.reel *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.speed-ind{position:fixed;top:calc(var(--topbar) + env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:6px;background:rgba(10,6,20,.78);color:#fff;border-radius:999px;padding:8px 16px;font-size:1rem;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.speed-ind svg{width:18px;height:18px;fill:#fff}
 
 </style>

@@ -95,3 +95,9 @@ It works on a brand-new project AND can be re-run on an existing one (the old co
 - Notifications: a bell appears at the top. Likes (anonymous count) and comments/replies (with the commenter's name) on your posts are listed there, with an unread badge, and pop up as a banner while the app is open. Switch them off in Settings -> Notifications -> Likes and comments. Database part already applied: `supabase/migration-10-notifications.sql`.
 - Alerts while the app is fully CLOSED need web push (comes with Phase 5).
 - Add to home screen: Settings -> Notifications -> "Add VIBEITY to my home screen" shows the steps for your phone.
+
+## Update: searchable state/city, hold for 2x, double-tap tabs, invite friends
+- "Where are you from?" (sign-up and Edit profile) has a search list: all 36 states + FCT with 559 major cities and towns. Pick the state first, or search a city and its state fills in. Not in the list? Type it and tap "Use ...". "Outside Nigeria" is offered for people abroad.
+- Touch and hold a video in Reels to play it at 2x; let go to return to normal. Tapping still pauses and plays.
+- Double-tap Reels, Discover, Messages, Explore or Profile in the bottom bar to refresh that page and jump to the top (Reels loads fresh reels).
+- Contacts: iPhone/Safari does not allow websites to read contacts (Apple's rule). The app now explains this and offers Share / Copy invite link.
