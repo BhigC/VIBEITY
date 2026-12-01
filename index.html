@@ -309,7 +309,8 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <div id="techBackdrop" class="sheet-backdrop hidden"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>window.__vbRecovery=/type=recovery/.test(location.hash+location.search);window.__vbLinkError=/error_code=otp_expired|error=access_denied/.test(location.hash);</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // REQUIRED FOR REAL EMAIL AUTH: replace these two values with your Supabase project URL
     // and browser-safe publishable/anon key. Never put a service_role key in this file.
@@ -349,7 +350,7 @@
     function showAuth(mode){authMode=mode;showOnly("authPage");$("authTitle").textContent=mode==="signup"?"Create your account":mode==="login"?"Welcome back":mode==="newpassword"?"Create a new password":"Reset your password";$("authDescription").textContent=mode==="signup"?"Join VIBEITY and start meeting people.":mode==="login"?"Log in to continue to your Reels.":mode==="newpassword"?"Choose a new password for your account.":"We'll email you a secure password-reset link.";$("nameField").classList.toggle("hidden",mode!=="signup");$("confirmField").classList.toggle("hidden",mode!=="signup");$("recoveryPasswordField").classList.toggle("hidden",mode!=="newpassword");$("authPassword").required=mode==="signup"||mode==="login";$("authConfirm").required=mode==="signup";$("forgotPassword").classList.toggle("hidden",mode!=="login");$("authSubmit").textContent=mode==="signup"?"Create account":mode==="login"?"Log in":mode==="newpassword"?"Save new password":"Send reset email";$("switchPrompt").classList.toggle("hidden",mode==="reset"||mode==="newpassword");$("switchAuth").classList.toggle("hidden",mode==="reset"||mode==="newpassword");$("switchPrompt").textContent=mode==="signup"?"Already have an account?":"New to VIBEITY?";$("switchAuth").textContent=mode==="signup"?"Log in":"Create account";$("authMessage").textContent="";$("authMessage").className="message";$("authPassword").value="";$("authConfirm").value="";if(mode==="reset")$("authPassword").required=false;}
     function showPage(page){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));$("page-"+page).classList.add("active");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="profile")renderProfile();if(page==="friends")renderFriends();if(page==="chats")renderChats();if(page==="reels")renderFeed()}
     function enterApp(){showOnly("appShell");$("bottomNav").classList.remove("hidden");$("logoutTop").classList.remove("hidden");showPage("reels");renderProfile();renderFriends();renderChats();renderFeed();renderAnnouncements()}
-    function finishSplash(){const splash=$("splash"),inner=$("splashInner");inner.classList.add("zoom-away");splash.classList.add("leaving");setTimeout(()=>{splash.remove();$("app").classList.remove("hidden");if(location.hash.includes("type=recovery")){showAuth("newpassword")}else if(state.user&&currentUser()){if(currentUser().onboarded){enterApp()}else{onboardingStep=1;renderOnboarding();showOnly("onboardingPage")}}else{showOnly("welcomePage")}},650)}
+    function finishSplash(){const splash=$("splash"),inner=$("splashInner");inner.classList.add("zoom-away");splash.classList.add("leaving");setTimeout(()=>{splash.remove();$("app").classList.remove("hidden");if(window.__vbRecovery||location.hash.includes("type=recovery")){showAuth("newpassword")}else if(state.user&&currentUser()){if(currentUser().onboarded){enterApp()}else{onboardingStep=1;renderOnboarding();showOnly("onboardingPage")}}else{showOnly("welcomePage")}},650)}
     window.addEventListener("load",()=>{setTimeout(finishSplash,4300)});
     $("goCreate").addEventListener("click",()=>showAuth("signup"));
     $("goLogin").addEventListener("click",()=>showAuth("login"));
@@ -366,7 +367,7 @@
       }
       if(authMode==="newpassword"){
         const next=$("recoveryPassword").value,confirm=$("recoveryConfirm").value;if(next.length<8){error("Use at least 8 characters for your new password.");return}if(next!==confirm){error("Your new passwords do not match.");return}if(!vibeitySupabase){error("Password reset is not connected. Add your Supabase project URL and publishable key first.");return}
-        const {error:err}=await vibeitySupabase.auth.updateUser({password:next});if(err){error(err.message);return}await vibeitySupabase.auth.signOut();history.replaceState({},document.title,location.pathname);showAuth("login");success("Password changed successfully. Please log in with your new password.");return;
+        const {error:err}=await vibeitySupabase.auth.updateUser({password:next});if(err){error(err.message);return}await vibeitySupabase.auth.signOut();window.__vbRecovery=false;history.replaceState({},document.title,location.pathname);showAuth("login");success("Password changed successfully. Please log in with your new password.");return;
       }
       if(authMode==="signup"){
         if(password!==$("authConfirm").value){error("Your passwords do not match.");return}
@@ -919,7 +920,7 @@ function clock(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",min
   }
   const sheetBody=h=>`<div class="sheet-body-pad">${h}</div>`;
   function accountSheet(){const u=currentUser(),it=u.intent||"";U.openSheet("Account",sheetBody(`<p class="sheet-p"><b>I'm here for</b></p><div class="int-row"><button class="int ${it==="relationship"?"on":""}" data-intent="relationship">♥ Relationship</button><button class="int ${it==="friendship"?"on":""}" data-intent="friendship">👋 Friendship</button></div><button class="btn btn-outline btn-full" data-editprofile>Edit name, bio and photo</button>`),"")}
-  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody([["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-notif-test>Send a test notification</button><p class="sheet-p">You get a notification for every new message unless you turn Messages off above.</p>`),"")}
+  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody([["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-notif-test>Send a test notification</button><button class="btn btn-outline btn-full" type="button" data-install-help>Add VIBEITY to my home screen</button><p class="sheet-p">You get a notification for every new message, like and comment unless you turn it off above.</p>`),"")}
   function privacySheet(){const u=currentUser();U.openSheet("Privacy",sheetBody(`<p class="sheet-p">Choose who can see your page and posts.</p><select id="privSel"><option value="public" ${u.privacy!=="private"?"selected":""}>Public: anyone can view my page</option><option value="private" ${u.privacy==="private"?"selected":""}>Private: friends only</option></select>`),"")}
   function termsSheet(){U.openSheet("Info and Terms",sheetBody(`<p class="sheet-p"><b>VIBEITY</b> by BhigC Graphix.</p><p class="sheet-p">The final Terms and Conditions, Data Policy and Community Guidelines will be published here before launch.</p>`),"")}
   settingsSec.addEventListener("click",e=>{
@@ -1215,7 +1216,7 @@ function vbBeat(){
   vibeitySupabase.from("profiles").update({last_seen_at:new Date().toISOString()}).eq("id",state.user.id).then(()=>{},()=>{});
 }
 async function vbInit(){
-  if(!vbOn)return;
+  if(!vbOn)return;if(window.__vbRecovery)return;
   try{
     const {data:{session}}=await vibeitySupabase.auth.getSession();
     const cu=state.user&&currentUser();
@@ -1909,6 +1910,7 @@ function compressBlob(file,max,q){return new Promise((res,rej)=>{const img=new I
       }catch(e){console.error(e)}
     }
   };
+  api.loadPost=async function(id){const {data}=await sb.from("feed_posts").select("*").eq("id",id).maybeSingle();if(data)await mergePosts([data])};
   api.createPost=async function(o){
     let url=null;
     if(o.file){
@@ -2421,6 +2423,114 @@ async function vbContactsPermission(u,buttons){
     try{new Notification("VIBEITY",{body:"Notifications are working. You'll hear about new messages here.",icon:"icons/icon-192.png"});toast("Test notification sent.")}catch(e){toast("Notification sent in the app.")}
   }};
   document.addEventListener("click",e=>{if(e.target.closest("[data-notif-test]"))window.vbNotify.test()});
+})();
+
+</script>
+<script>
+/* ===== VIBEITY: password-reset link handling, likes + comments notifications, home-screen help ===== */
+(function(){
+  const U=window.UI,esc=escapeHTML;
+  const S=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const BELL=S('<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>');
+  const HEART=S('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>');
+  const CHAT=S('<path d="M4 5h16v11H9l-5 4z"/>');
+
+  /* ---------- A. password-reset link: always show the "Create a new password" screen ---------- */
+  if(vibeitySupabase&&vibeitySupabase.auth.onAuthStateChange){
+    vibeitySupabase.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){window.__vbRecovery=true;if(!document.getElementById("splash"))showAuth("newpassword")}});
+  }
+  if(window.__vbLinkError){
+    const t=setInterval(()=>{if(document.getElementById("splash"))return;clearInterval(t);history.replaceState({},document.title,location.pathname);showAuth("reset");setTimeout(()=>{document.getElementById("authMessage").textContent="That reset link expired or was already used. Enter your email to get a new one."},50)},300);
+  }
+
+  /* ---------- reset screens show only the boxes they need (the hidden email box was blocking "Save new password") ---------- */
+  const _showAuth=showAuth;
+  showAuth=function(mode){
+    _showAuth(mode);
+    const em=document.getElementById("authEmail"),pw=document.getElementById("authPassword");
+    const eg=em.closest(".field"),pg=pw.closest(".field");
+    const newpw=mode==="newpassword",reset=mode==="reset";
+    if(eg)eg.classList.toggle("hidden",newpw);em.required=!newpw;
+    if(pg)pg.classList.toggle("hidden",newpw||reset);
+  };
+  /* ---------- B. add VIBEITY to the home screen ---------- */
+  window.vbInstallHelp=function(){
+    const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua),android=/Android/i.test(ua),standalone=window.navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+    let steps;
+    if(standalone)steps=["You are already using VIBEITY from your home screen. 🎉"];
+    else if(ios)steps=["Open VIBEITY in <b>Safari</b> (the blue compass icon).","Tap the <b>Share</b> button (a square with an arrow pointing up) at the bottom of the screen.","Scroll down and tap <b>Add to Home Screen</b>.","Keep the name <b>VIBEITY</b> and tap <b>Add</b> at the top right.","Open VIBEITY from the new icon on your home screen. Notifications only work from there on iPhone."];
+    else if(android)steps=["Open VIBEITY in <b>Chrome</b>.","Tap the <b>⋮</b> menu at the top right.","Tap <b>Install app</b> or <b>Add to Home screen</b>.","Tap <b>Install</b>, then open VIBEITY from your home screen."];
+    else steps=["In Chrome or Edge, click the <b>install icon</b> at the right end of the address bar, or open the browser menu.","Choose <b>Install VIBEITY</b> (or Add to desktop)."];
+    U.openSheet("Add VIBEITY to your home screen",`<div class="sheet-body-pad"><ol class="how how-num">${steps.map(x=>`<li>${x}</li>`).join("")}</ol><button class="btn btn-primary btn-full" type="button" id="vbUnsOk">Got it</button></div>`,"");
+  };
+  document.addEventListener("click",e=>{if(e.target.closest("[data-install-help]")){e.preventDefault();window.vbInstallHelp()}});
+
+  /* ---------- C. likes + comments notifications ---------- */
+  const cloudOn=()=>!!window.vbCloud&&!!state.user&&!vbIsDemo(state.user.id);
+  document.querySelector(".top-actions").insertAdjacentHTML("afterbegin",`<button class="icon-btn bell-btn hidden" id="bellBtn" aria-label="Notifications" title="Notifications">${BELL}<span class="bell-badge hidden" id="bellBadge"></span></button>`);
+  document.body.insertAdjacentHTML("beforeend",'<button id="ntfBanner" class="msg-banner hidden" type="button"><b id="nbT"></b><span id="nbB"></span></button>');
+  const nb=document.getElementById("ntfBanner");let nbT=null,nbFn=null,lastBanner=0;
+  nb.onclick=()=>{nb.classList.add("hidden");if(nbFn)nbFn()};
+  function banner(title,body,fn){const now=Date.now();if(now-lastBanner<2500)return;lastBanner=now;document.getElementById("nbT").textContent=title;document.getElementById("nbB").textContent=body;nbFn=fn;nb.classList.remove("hidden");clearTimeout(nbT);nbT=setTimeout(()=>nb.classList.add("hidden"),5000)}
+  let list=[],sub=null,subUser=null;
+  const describe=r=>{
+    const sn=r.snippet?r.snippet:"";
+    if(r.type==="like")return{title:"New like",body:(r.count>1?"Your post got "+r.count+" likes":"Your post got a new like")+(sn?" · “"+sn+"”":"")};
+    if(r.type==="reply")return{title:(r.actor_name||"Someone")+" replied to you",body:sn};
+    return{title:(r.actor_name||"Someone")+" commented on your post",body:sn};
+  };
+  function paint(){
+    const n=list.filter(r=>!r.read_at).length,b=document.getElementById("bellBadge");
+    document.getElementById("bellBtn").classList.toggle("hidden",!subUser);
+    b.textContent=n>99?"99+":String(n);b.classList.toggle("hidden",n===0);
+  }
+  async function load(){
+    if(!subUser)return;
+    try{const {data,error}=await vibeitySupabase.from("notifications").select("*").order("created_at",{ascending:false}).limit(40);if(error)throw error;list=data||[];paint()}catch(e){console.error(e)}
+  }
+  function announce(r){
+    const u=currentUser();if(u&&u.prefs&&u.prefs.likes===false)return;
+    const d=describe(r),open=()=>openRow(r);
+    if(!document.hidden)banner(d.title,d.body,open);
+    else if("Notification" in window&&Notification.permission==="granted"){try{const n=new Notification(d.title,{body:d.body,icon:"icons/icon-192.png",tag:"vb-n-"+r.id});n.onclick=()=>{try{window.focus()}catch(e){}openRow(r);n.close()}}catch(e){}}
+  }
+  function onChange(p){
+    const row=p.new;if(!row||row.user_id!==subUser)return;
+    const i=list.findIndex(x=>x.id===row.id),prev=i>=0?list[i]:null;
+    if(i>=0)list[i]=row;else list.unshift(row);
+    list.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));paint();
+    if(p.eventType==="INSERT"||(prev&&!prev.read_at&&!row.read_at&&row.count>prev.count))announce(row);
+  }
+  function start(uid){
+    stop();subUser=uid;
+    sub=vibeitySupabase.channel("notif-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+uid},onChange).subscribe();
+    load();
+  }
+  function stop(){if(sub){try{vibeitySupabase.removeChannel(sub)}catch(e){}}sub=null;subUser=null;list=[];paint()}
+  setInterval(()=>{const uid=cloudOn()?state.user.id:null;if(uid&&uid!==subUser)start(uid);else if(!uid&&subUser)stop()},1200);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+  async function markRead(ids){
+    if(!ids.length)return;const at=new Date().toISOString();
+    list.forEach(r=>{if(ids.includes(r.id))r.read_at=at});paint();
+    try{await vibeitySupabase.from("notifications").update({read_at:at}).in("id",ids)}catch(e){console.error(e)}
+  }
+  async function openRow(r){
+    markRead([r.id]);U.closeSheet();
+    if(!r.post_id)return;
+    try{if(window.vbCloud&&window.vbCloud.loadPost)await window.vbCloud.loadPost(r.post_id)}catch(e){}
+    if(state.posts.find(p=>p.id===r.post_id)){showPage("reels");U.openViewer(r.post_id,[r.post_id])}else toast("That post is no longer available.");
+  }
+  const rowHTML=r=>{const d=describe(r);return `<button class="nt-row ${r.read_at?"":"unread"}" data-nt="${r.id}" type="button"><span class="nt-ic ${r.type==="like"?"like":"cm"}">${r.type==="like"?HEART:CHAT}</span><span class="nt-tx"><b>${esc(d.title)}</b><small>${esc(d.body)}</small><em>${formatTime(Date.parse(r.created_at))}</em></span>${r.read_at?"":'<i class="nt-dot"></i>'}</button>`};
+  function center(){
+    U.openSheet("Notifications",list.length?list.map(rowHTML).join(""):'<div class="empty">No notifications yet. Likes and comments on your posts show up here.</div>','<div class="share-foot"><button class="btn btn-outline btn-full" id="ntReadAll" type="button" style="margin:0">Mark all as read</button></div>');
+    load();
+  }
+  document.getElementById("bellBtn").addEventListener("click",center);
+  document.addEventListener("click",e=>{
+    const row=e.target.closest("[data-nt]");if(row){const r=list.find(x=>x.id===row.dataset.nt);if(r)openRow(r);return}
+    if(e.target.closest("#ntReadAll")){markRead(list.filter(r=>!r.read_at).map(r=>r.id));document.querySelectorAll("#uiSheetBody .nt-row").forEach(el=>{el.classList.remove("unread");const d=el.querySelector(".nt-dot");if(d)d.remove()})}
+  });
+  window.vbNotifCenter={open:center,reload:load,list:()=>list};
 })();
 
 </script>
@@ -3580,4 +3690,23 @@ body.on-reels .app-shell{padding-bottom:0}
 
 /* search box fits the smallest phones */
 .so-top{min-width:0}.so-field{min-width:0;flex:1 1 0}.so-field input{width:100%;min-width:0}
+</style>
+<style>
+/* ===== update 13: bell + notification list, install steps ===== */
+.bell-btn{position:relative}
+.bell-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bell-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center;line-height:1;border:2px solid var(--bg)}
+.nt-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:12px 6px;color:var(--text);position:relative}
+.nt-row.unread{background:rgba(255,61,110,.07)}
+.nt-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.nt-ic.like{background:var(--pink)}.nt-ic.cm{background:var(--purple)}
+.nt-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nt-ic.like svg{fill:currentColor}
+.nt-tx{flex:1;min-width:0}.nt-tx b{display:block;color:#fff}
+.nt-tx small{display:block;color:var(--ink2,#C9C3D6);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-tx em{display:block;font-style:normal;color:var(--muted);font-size:.76rem;margin-top:3px}
+.nt-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:var(--pink)}
+.how-num{list-style:decimal}
+.how-num li{margin-bottom:8px}
+
 </style>

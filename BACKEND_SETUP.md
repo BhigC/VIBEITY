@@ -86,3 +86,12 @@ Test posts you made on a real account before Phase 3 lived only in the browser a
 - Posts upload in the background: the post screen closes at once, a banner shows progress, and the new post appears at the top of Reels when finished.
 - You can delete any of your posts on your profile (trash icon on each post) or from the delete button on your own reel. Photos, videos and covers are removed from storage too.
 - Message notifications are on unless turned off in Settings -> Notifications. They fire the moment a message arrives (banner inside the app plus a phone/browser notification). Real users can only message each other after Phase 4 (friends) and Phase 5 (chats on the database). Notifications while the app is fully closed need web push, which is part of Phase 5.
+
+## supabase/schema.sql is now the complete, current schema
+It works on a brand-new project AND can be re-run on an existing one (the old copy failed with "cannot drop columns from view"). You do NOT need to run it on the VIBEITY project you already have: everything is already in place.
+
+## Update: reset-password page, likes + comments notifications, home screen
+- Password reset: the link in the email now opens a "Create a new password" page (it used to log you straight in). The page shows only the two new-password boxes. If the link has expired the app says so and offers a new one. In Supabase -> Authentication -> URL Configuration, your live address must be in Site URL and Redirect URLs.
+- Notifications: a bell appears at the top. Likes (anonymous count) and comments/replies (with the commenter's name) on your posts are listed there, with an unread badge, and pop up as a banner while the app is open. Switch them off in Settings -> Notifications -> Likes and comments. Database part already applied: `supabase/migration-10-notifications.sql`.
+- Alerts while the app is fully CLOSED need web push (comes with Phase 5).
+- Add to home screen: Settings -> Notifications -> "Add VIBEITY to my home screen" shows the steps for your phone.

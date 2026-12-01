@@ -1,3 +1,9 @@
+# Why sign-up emails do not arrive, and how to fix it
+
+1. The email already has an account. Supabase then answers "success" but sends NOTHING. Use Log in, or Forgot password. (Your database had one account when I checked, created on 18 October.)
+2. Supabase's built-in email sender is only for testing: it delivers only to people on your own Supabase organization team and allows very few emails per hour. Everyone else needs your own SMTP (Brevo, below).
+3. Quickest way to keep testing today: Supabase -> Authentication -> Sign In / Providers -> Email -> turn "Confirm email" OFF -> Save. New accounts then work straight away with no email. Turn it back ON after Brevo is set up.
+
 # Brevo SMTP for VIBEITY (sign-up and password emails)
 
 1. Create a free account at https://www.brevo.com (the free plan allows about 300 emails a day).
