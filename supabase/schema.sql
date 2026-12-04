@@ -685,4 +685,73 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------------
+-- 11. PUSH NOTIFICATIONS (pop-up + sound, even on the lock screen)
+-- The cloud function "send-push" (supabase/functions/send-push/index.ts) must be deployed, and the private keys
+-- inserted into public.push_config (keys: vapid_public, vapid_private, subject, secret, function_url). They are NOT stored in this file.
+-- ---------------------------------------------------------------------
+create extension if not exists pg_net with schema extensions;
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  endpoint text not null unique, p256dh text not null, auth text not null, user_agent text,
+  created_at timestamptz not null default now());
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists "push_subs_select" on public.push_subscriptions;
+create policy "push_subs_select" on public.push_subscriptions for select to authenticated using (user_id = auth.uid());
+drop policy if exists "push_subs_delete" on public.push_subscriptions;
+create policy "push_subs_delete" on public.push_subscriptions for delete to authenticated using (user_id = auth.uid());
+create table if not exists public.push_config (key text primary key, value text not null);
+alter table public.push_config enable row level security;
+revoke all on public.push_config from anon, authenticated;
+
+create or replace function public.register_push(p_endpoint text, p_p256dh text, p_auth text, p_ua text default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+  values (auth.uid(), p_endpoint, p_p256dh, p_auth, left(p_ua, 300))
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, created_at = now();
+end $$;
+create or replace function public.unregister_push(p_endpoint text)
+returns void language sql security definer set search_path = public as $$
+  delete from public.push_subscriptions where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+create or replace function public.push_send(p_user uuid, p_title text, p_body text, p_url text, p_tag text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare secret text; base text;
+begin
+  select value into secret from public.push_config where key = 'secret';
+  select value into base from public.push_config where key = 'function_url';
+  if secret is null or base is null then return; end if;
+  if not exists (select 1 from public.push_subscriptions where user_id = p_user) then return; end if;
+  perform net.http_post(url := base, headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', secret),
+    body := jsonb_build_object('user_id', p_user, 'title', p_title, 'body', p_body, 'url', p_url, 'tag', p_tag));
+end $$;
+create or replace function public.notify_push()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare prefs jsonb; t text; b text;
+begin
+  select p.prefs into prefs from public.profiles p where p.id = new.user_id;
+  if coalesce(prefs->>'likes', 'true') = 'false' then return new; end if;
+  if new.type = 'like' then t := 'New like'; b := 'Your post got a new like' || case when coalesce(new.snippet, '') <> '' then ' · “' || new.snippet || '”' else '' end;
+  elsif new.type = 'reply' then t := coalesce(new.actor_name, 'Someone') || ' replied to you'; b := coalesce(new.snippet, '');
+  else t := coalesce(new.actor_name, 'Someone') || ' commented on your post'; b := coalesce(new.snippet, ''); end if;
+  perform public.push_send(new.user_id, t, b, '/?n=' || new.id::text || '&p=' || coalesce(new.post_id::text, ''), 'vb-n-' || new.id::text);
+  return new;
+exception when others then
+  return new;
+end $$;
+drop trigger if exists on_notification_push on public.notifications;
+create trigger on_notification_push after insert on public.notifications for each row execute function public.notify_push();
+create or replace function public.send_test_push()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  perform public.push_send(auth.uid(), 'VIBEITY', 'Notifications are working on this phone. 🎉', '/', 'vb-test');
+end $$;
+revoke execute on function public.push_send(uuid, text, text, text, text), public.notify_push() from public, anon, authenticated;
+revoke execute on function public.register_push(text, text, text, text), public.unregister_push(text), public.send_test_push() from public, anon;
+grant execute on function public.register_push(text, text, text, text), public.unregister_push(text), public.send_test_push() to authenticated;
 -- done.

@@ -920,7 +920,7 @@ function clock(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",min
   }
   const sheetBody=h=>`<div class="sheet-body-pad">${h}</div>`;
   function accountSheet(){const u=currentUser(),it=u.intent||"";U.openSheet("Account",sheetBody(`<p class="sheet-p"><b>I'm here for</b></p><div class="int-row"><button class="int ${it==="relationship"?"on":""}" data-intent="relationship">♥ Relationship</button><button class="int ${it==="friendship"?"on":""}" data-intent="friendship">👋 Friendship</button></div><button class="btn btn-outline btn-full" data-editprofile>Edit name, bio and photo</button>`),"")}
-  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody([["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-notif-test>Send a test notification</button><button class="btn btn-outline btn-full" type="button" data-install-help>Add VIBEITY to my home screen</button><p class="sheet-p">You get a notification for every new message, like and comment unless you turn it off above.</p>`),"")}
+  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody('<div class="push-card" id="pushCard">Checking…</div>'+[["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-notif-test>Send a test notification</button><button class="btn btn-outline btn-full" type="button" data-install-help>Add VIBEITY to my home screen</button><p class="sheet-p">You get a notification for every new message, like and comment unless you turn it off above.</p>`),"")}
   function privacySheet(){const u=currentUser();U.openSheet("Privacy",sheetBody(`<p class="sheet-p">Choose who can see your page and posts.</p><select id="privSel"><option value="public" ${u.privacy!=="private"?"selected":""}>Public: anyone can view my page</option><option value="private" ${u.privacy==="private"?"selected":""}>Private: friends only</option></select>`),"")}
   function termsSheet(){U.openSheet("Info and Terms",sheetBody(`<p class="sheet-p"><b>VIBEITY</b> by BhigC Graphix.</p><p class="sheet-p">The final Terms and Conditions, Data Policy and Community Guidelines will be published here before launch.</p>`),"")}
   settingsSec.addEventListener("click",e=>{
@@ -2392,7 +2392,7 @@ async function vbContactsPermission(u,buttons){
   document.body.insertAdjacentHTML("beforeend",'<button id="msgBanner" class="msg-banner hidden" type="button"><b id="mbT"></b><span id="mbB"></span></button>');
   const mb=document.getElementById("msgBanner");let mbT=null,mbFn=null;
   mb.onclick=()=>{mb.classList.add("hidden");if(mbFn)mbFn()};
-  function showBanner(title,body,fn){document.getElementById("mbT").textContent=title;document.getElementById("mbB").textContent=body;mbFn=fn;mb.classList.remove("hidden");clearTimeout(mbT);mbT=setTimeout(()=>mb.classList.add("hidden"),5000)}
+  function showBanner(title,body,fn){if(window.vbDing)window.vbDing();document.getElementById("mbT").textContent=title;document.getElementById("mbB").textContent=body;mbFn=fn;mb.classList.remove("hidden");clearTimeout(mbT);mbT=setTimeout(()=>mb.classList.add("hidden"),5000)}
   function viewing(conv,group){
     if(document.hidden)return false;
     if(group)return window.vbMedia&&window.vbMedia.currentGroup&&window.vbMedia.currentGroup()===conv.id&&!document.getElementById("groupChat").classList.contains("hidden");
@@ -2475,7 +2475,7 @@ async function vbContactsPermission(u,buttons){
   document.body.insertAdjacentHTML("beforeend",'<button id="ntfBanner" class="msg-banner hidden" type="button"><b id="nbT"></b><span id="nbB"></span></button>');
   const nb=document.getElementById("ntfBanner");let nbT=null,nbFn=null,lastBanner=0;
   nb.onclick=()=>{nb.classList.add("hidden");if(nbFn)nbFn()};
-  function banner(title,body,fn){const now=Date.now();if(now-lastBanner<2500)return;lastBanner=now;document.getElementById("nbT").textContent=title;document.getElementById("nbB").textContent=body;nbFn=fn;nb.classList.remove("hidden");clearTimeout(nbT);nbT=setTimeout(()=>nb.classList.add("hidden"),5000)}
+  function banner(title,body,fn){const now=Date.now();if(now-lastBanner<2500)return;lastBanner=now;if(window.vbDing)window.vbDing();document.getElementById("nbT").textContent=title;document.getElementById("nbB").textContent=body;nbFn=fn;nb.classList.remove("hidden");clearTimeout(nbT);nbT=setTimeout(()=>nb.classList.add("hidden"),5000)}
   let list=[],sub=null,subUser=null;
   const describe=r=>{
     const sn=r.snippet?r.snippet:"";
@@ -2519,7 +2519,7 @@ async function vbContactsPermission(u,buttons){
     try{await vibeitySupabase.from("notifications").update({read_at:at}).in("id",ids)}catch(e){console.error(e)}
   }
   async function openRow(r){
-    markRead([r.id]);U.closeSheet();
+    if(r.id)markRead([r.id]);U.closeSheet();
     if(!r.post_id)return;
     try{if(window.vbCloud&&window.vbCloud.loadPost)await window.vbCloud.loadPost(r.post_id)}catch(e){}
     if(state.posts.find(p=>p.id===r.post_id)){showPage("reels");U.openViewer(r.post_id,[r.post_id])}else toast("That post is no longer available.");
@@ -2534,7 +2534,7 @@ async function vbContactsPermission(u,buttons){
     const row=e.target.closest("[data-nt]");if(row){const r=list.find(x=>x.id===row.dataset.nt);if(r)openRow(r);return}
     if(e.target.closest("#ntReadAll")){markRead(list.filter(r=>!r.read_at).map(r=>r.id));document.querySelectorAll("#uiSheetBody .nt-row").forEach(el=>{el.classList.remove("unread");const d=el.querySelector(".nt-dot");if(d)d.remove()})}
   });
-  window.vbNotifCenter={open:center,reload:load,list:()=>list};
+  window.vbNotifCenter={open:center,reload:load,list:()=>list,openPost:(pid,nid)=>openRow({id:nid||null,post_id:pid})};
 })();
 
 </script>
@@ -2677,6 +2677,134 @@ async function vbContactsPermission(u,buttons){
 })();
 
 </script>
+<script>
+/* ===== VIBEITY: screen size, notch and keyboard helper ===== */
+(function(){
+  const root=document.documentElement,vv=window.visualViewport;
+  function sync(){
+    const h=vv?Math.min(vv.height,innerHeight):innerHeight,t=vv?Math.max(0,Math.min(vv.offsetTop,innerHeight-h)):0;
+    root.style.setProperty("--app-h",innerHeight+"px");           /* visible height of the page (works on every iPhone, old and new) */
+    root.style.setProperty("--vvh",Math.round(h)+"px");           /* height left above the keyboard */
+    root.style.setProperty("--vvt",Math.round(t)+"px");
+    document.body.classList.toggle("kb-open",!!vv&&innerHeight-vv.height>120);
+    const nv=document.getElementById("bottomNav");if(nv&&nv.offsetHeight>0)root.style.setProperty("--nav",nv.offsetHeight+"px");   /* reel area ends exactly where the tab bar starts, with or without a home bar */
+  }
+  if(window.ResizeObserver){const nv=document.getElementById("bottomNav");if(nv)new ResizeObserver(()=>sync()).observe(nv,{box:"border-box"})}
+  const shell=document.getElementById("appShell");
+  if(shell){const f=()=>document.body.classList.toggle("no-app",shell.classList.contains("hidden"));f();new MutationObserver(f).observe(shell,{attributes:true,attributeFilter:["class"]})}
+  sync();addEventListener("resize",sync);addEventListener("orientationchange",()=>setTimeout(sync,300));
+  if(vv){vv.addEventListener("resize",sync);vv.addEventListener("scroll",sync)}
+  /* typing in a chat, the post page or search: keep the page itself still so nothing slides off the screen */
+  document.addEventListener("focusin",e=>{
+    if(!/INPUT|TEXTAREA/.test(e.target.tagName)||!e.target.closest(".chat-compose,.gc,#composerSheet,#searchOv"))return;
+    setTimeout(sync,250);setTimeout(()=>{window.scrollTo(0,0);sync()},400);
+    const box=e.target.closest("#chatMessages,.gc-msgs")||document.querySelector("body.chat-active #chatMessages")||document.querySelector("#gcMsgs");
+    if(box)setTimeout(()=>{box.scrollTop=box.scrollHeight},450);
+  });
+  document.addEventListener("focusout",()=>setTimeout(sync,250));
+})();
+
+</script>
+<script>
+/* ===== VIBEITY: push notifications (pop-up + sound, even on the lock screen), in-app chime, open-from-notification ===== */
+(function(){
+  const VAPID="BGY6DSvzhxNqpHBqzZPM5cCHZcqE4ZFGe0MlMudm-kIaRZ8oC5Fu6J8qlt4JxV9rCiHDk7KQ75MV-5An2XZus78";
+  const U=window.UI,ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua);
+  const standalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+  const supported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const cloudOn=()=>!!window.vbCloud&&!!state.user&&!vbIsDemo(state.user.id);
+  const keyBytes=s=>{const p="=".repeat((4-s.length%4)%4),raw=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a};
+  const b64=buf=>btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+
+  /* ---------- chime inside the app (the phone plays its own sound for push) ---------- */
+  let ac=null;
+  function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}
+  ["pointerdown","touchend","keydown"].forEach(t=>document.addEventListener(t,unlock,{passive:true}));
+  window.vbDing=function(){
+    if(localStorage.getItem("vb_ding")==="off")return;
+    try{unlock();const t=ac.currentTime;[[880,0],[1320,.13]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+d);g.gain.linearRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);o.connect(g);g.connect(ac.destination);o.start(t+d);o.stop(t+d+.32)});if(navigator.vibrate)navigator.vibrate(60)}catch(e){}
+  };
+
+  /* ---------- service worker + subscription ---------- */
+  let regP=null;
+  const reg=()=>{if(!regP)regP=navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready);return regP};
+  const current=async()=>{const r=await reg();return r.pushManager.getSubscription()};
+  async function save(sub){
+    const j=sub.toJSON?sub.toJSON():{},k=j.keys||{};
+    const {error}=await vibeitySupabase.rpc("register_push",{p_endpoint:sub.endpoint,p_p256dh:k.p256dh||b64(sub.getKey("p256dh")),p_auth:k.auth||b64(sub.getKey("auth")),p_ua:navigator.userAgent});
+    if(error)throw error;
+  }
+  async function enable(){
+    if(!supported())throw new Error(ios&&!standalone()?"needs-install":"unsupported");
+    if(ios&&!standalone())throw new Error("needs-install");
+    let perm=Notification.permission;if(perm==="default")perm=await Notification.requestPermission();
+    if(perm!=="granted")throw new Error(perm==="denied"?"denied":"dismissed");
+    const r=await reg();let sub=await r.pushManager.getSubscription();
+    if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(VAPID)});
+    await save(sub);localStorage.setItem("vb_push","on");return sub;
+  }
+  async function disable(){
+    localStorage.setItem("vb_push","off");
+    const s=await current().catch(()=>null);
+    if(s){try{await vibeitySupabase.rpc("unregister_push",{p_endpoint:s.endpoint})}catch(e){}try{await s.unsubscribe()}catch(e){}}
+  }
+  async function status(){
+    if(!supported())return ios&&!standalone()?"needs-install":"unsupported";
+    if(ios&&!standalone())return "needs-install";
+    if(Notification.permission==="denied")return "denied";
+    if(Notification.permission!=="granted")return "off";
+    if(localStorage.getItem("vb_push")==="off")return "off";
+    const s=await current().catch(()=>null);return s?"on":"off";
+  }
+  /* once allowed, quietly keep this phone registered (a phone's push address can change) */
+  async function keepRegistered(){
+    if(!cloudOn()||!supported()||Notification.permission!=="granted"||localStorage.getItem("vb_push")==="off")return;
+    if(ios&&!standalone())return;
+    try{await enable()}catch(e){}
+  }
+  if("serviceWorker" in navigator)addEventListener("load",()=>{reg().catch(()=>{})});
+  setInterval(keepRegistered,15000);setTimeout(keepRegistered,2500);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepRegistered()});
+
+  /* ---------- Settings > Notifications card ---------- */
+  const TXT={
+    on:["Push notifications are ON for this phone","You get a pop-up with a sound for likes, comments and replies, even when your screen is locked.",[["Send me a test","test"],["Turn off","off"]]],
+    off:["Turn on push notifications","Get a pop-up with a sound for likes, comments and replies, even when your screen is locked.",[["Turn on","on"]]],
+    denied:["Notifications are blocked on this phone","Open your phone's Settings, find VIBEITY (or your browser), allow Notifications, then come back here and tap Turn on.",[["Try again","on"]]],
+    "needs-install":["Add VIBEITY to your Home Screen first","On iPhone, notifications only work from the Home Screen app (iOS 16.4 or newer). It takes 20 seconds.",[["Show me how","install"]]],
+    unsupported:["This browser can't do push notifications","Use the latest Chrome (Android) or Safari (iPhone), or open VIBEITY from your Home Screen.",[["Add to Home Screen","install"]]]
+  };
+  async function renderCard(){
+    const c=document.getElementById("pushCard");if(!c)return;
+    const st=await status(),[t,d,btns]=TXT[st]||TXT.unsupported,ding=localStorage.getItem("vb_ding")!=="off";
+    c.className="push-card "+st;
+    c.innerHTML=`<b>${escapeHTML(t)}</b><p>${escapeHTML(d)}</p><div class="push-btns">${btns.map(([l,a],i)=>`<button type="button" class="${i===0?"btn btn-primary":"btn btn-outline"}" data-push="${a}">${l}</button>`).join("")}</div><label class="switch-row push-ding"><span>Play a chime inside the app</span><input type="checkbox" id="vbDingSwitch" ${ding?"checked":""}></label>`;
+  }
+  new MutationObserver(()=>{const c=document.getElementById("pushCard");if(c&&!c.dataset.ready){c.dataset.ready="1";renderCard()}}).observe(document.body,{childList:true,subtree:true});
+  const MSG={"needs-install":"Add VIBEITY to your Home Screen first.",unsupported:"This browser can't do push notifications.",denied:"Notifications are blocked. Allow them in your phone's settings.",dismissed:"Notifications were not allowed."};
+  document.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-push]");if(!b)return;const a=b.dataset.push;
+    if(a==="install"){window.vbInstallHelp&&window.vbInstallHelp();return}
+    b.disabled=true;
+    try{
+      if(a==="on"){if(!cloudOn()){toast("Log in to turn on notifications.");return}await enable();toast("Push notifications are on.")}
+      else if(a==="off"){await disable();toast("Push notifications are off for this phone.")}
+      else if(a==="test"){const {error}=await vibeitySupabase.rpc("send_test_push");if(error)throw error;if(window.vbDing)vbDing();toast("Test sent. It should pop up in a few seconds. Try locking your screen!")}
+    }catch(err){console.error(err);toast(MSG[err.message]||"Couldn't do that: "+(err.message||err))}
+    finally{b.disabled=false;const c=document.getElementById("pushCard");if(c)renderCard()}
+  });
+  document.addEventListener("change",e=>{if(e.target.id==="vbDingSwitch"){localStorage.setItem("vb_ding",e.target.checked?"on":"off");if(e.target.checked&&window.vbDing)vbDing()}});
+
+  /* ---------- tapping a notification opens that post ---------- */
+  function pending(u){try{const x=new URL(u,location.origin),p=x.searchParams.get("p"),n=x.searchParams.get("n");if(p||n)window.__vbOpen={p,n}}catch(e){}}
+  function handle(){const o=window.__vbOpen;if(!o||!cloudOn()||!window.vbNotifCenter||!window.vbNotifCenter.openPost)return;window.__vbOpen=null;window.vbNotifCenter.openPost(o.p,o.n)}
+  if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="open"){pending(e.data.url);handle()}});
+  pending(location.href);if(window.__vbOpen){try{history.replaceState({},document.title,location.pathname)}catch(e){}}
+  setInterval(handle,800);
+  window.vbPushNotif={status,enable,disable,ding:()=>window.vbDing&&window.vbDing()};
+})();
+
+</script>
 </body>
 </html>
 
@@ -2751,7 +2879,7 @@ async function vbContactsPermission(u,buttons){
 <style>
 /* ===== VIBEITY update: profile photo, tech-services sheet, demo, responsiveness ===== */
 html{-webkit-text-size-adjust:100%}
-#app{min-height:100vh;min-height:100dvh}
+#app{min-height:100vh;min-height:var(--app-h,100dvh)}
 .avatar{aspect-ratio:1/1;flex-shrink:0}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 
@@ -2826,7 +2954,7 @@ body.sheet-open{overflow:hidden}
   .page-title{font-size:1.75rem}
 }
 @media(max-width:340px){.nav-item span:last-child{font-size:.56rem}.profile-avatar,.avatar-wrap{width:92px!important;height:92px!important;flex-basis:92px!important}}
-@supports(height:100dvh){@media(max-width:800px){.welcome-wrap{min-height:calc(100dvh - 64px)}}}
+@supports(height:var(--app-h,100dvh)){@media(max-width:800px){.welcome-wrap{min-height:calc(var(--app-h,100dvh) - 64px)}}}
 </style>
 
 <style>
@@ -2843,9 +2971,9 @@ svg{display:block}
 body.on-reels .app-shell{padding-bottom:var(--nav)}
 #page-reels{padding:0 clamp(0px,2vw,20px);max-width:1000px}
 .reels-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
-.reels-feed{height:calc(100vh - var(--topbar) - var(--nav));height:calc(100dvh - var(--topbar) - var(--nav));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;width:100%;max-width:480px;margin:0 auto;background:#062b2c;scrollbar-width:none}
+.reels-feed{height:calc(100vh - var(--topbar) - var(--nav));height:calc(var(--app-h,100dvh) - var(--topbar) - var(--nav));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;width:100%;max-width:480px;margin:0 auto;background:#062b2c;scrollbar-width:none}
 .reels-feed::-webkit-scrollbar{display:none}
-@media(min-width:801px){.reels-feed{border-radius:20px;height:calc(100dvh - var(--topbar) - var(--nav) - 10px);margin-top:4px}}
+@media(min-width:801px){.reels-feed{border-radius:20px;height:calc(var(--app-h,100dvh) - var(--topbar) - var(--nav) - 10px);margin-top:4px}}
 @media(max-width:999px){.reels-layout{grid-template-columns:minmax(0,1fr)}.reels-sidebar{display:none!important}}
 .reel{position:relative;height:100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#062b2c;color:#fff;touch-action:manipulation}
 .reel-media{position:absolute;inset:0;display:grid;place-items:center}
@@ -2953,7 +3081,7 @@ body.on-reels .app-shell{padding-bottom:var(--nav)}
 .tabs button.active .badge{background:#fff}
 
 /* ---- Chats (WhatsApp style) ---- */
-.chat-layout{display:grid!important;grid-template-columns:350px minmax(0,1fr)!important;gap:0!important;min-height:0!important;height:calc(100vh - var(--topbar) - var(--nav) - 150px);height:calc(100dvh - var(--topbar) - var(--nav) - 150px);min-height:460px!important;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 25px rgba(6,42,54,.05)}
+.chat-layout{display:grid!important;grid-template-columns:350px minmax(0,1fr)!important;gap:0!important;min-height:0!important;height:calc(100vh - var(--topbar) - var(--nav) - 150px);height:calc(var(--app-h,100dvh) - var(--topbar) - var(--nav) - 150px);min-height:460px!important;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 8px 25px rgba(6,42,54,.05)}
 .chat-layout>.panel{border:0;border-radius:0;box-shadow:none;margin:0}
 .chat-listpanel{display:flex;flex-direction:column;padding:0!important;border-right:1px solid var(--line)!important;min-height:0}
 .chat-listpanel .searchbar{margin:12px;width:calc(100% - 24px);border-radius:999px;background:#f0f2f5;border:0}
@@ -2989,12 +3117,12 @@ body.on-reels .app-shell{padding-bottom:var(--nav)}
 .bubble small{display:flex;justify-content:flex-end;align-items:center;gap:3px}
 .bubble .open-shared{display:inline-block;margin-top:6px;padding:6px 12px}
 @media(max-width:800px){
-  .chat-layout{grid-template-columns:minmax(0,1fr)!important;height:calc(100vh - var(--topbar) - var(--nav) - 130px);height:calc(100dvh - var(--topbar) - var(--nav) - 130px)}
+  .chat-layout{grid-template-columns:minmax(0,1fr)!important;height:calc(100vh - var(--topbar) - var(--nav) - 130px);height:calc(var(--app-h,100dvh) - var(--topbar) - var(--nav) - 130px)}
   .chat-layout:not(.chat-open) .chat-window{display:none!important}
   .chat-layout.chat-open .chat-listpanel{display:none}
   .chat-back{display:block}
   body.chat-active #page-chats>.page-title,body.chat-active #page-chats>.page-lead{display:none}
-  body.chat-active .chat-layout{height:calc(100vh - var(--topbar) - var(--nav) - 24px);height:calc(100dvh - var(--topbar) - var(--nav) - 24px)}
+  body.chat-active .chat-layout{height:calc(100vh - var(--topbar) - var(--nav) - 24px);height:calc(var(--app-h,100dvh) - var(--topbar) - var(--nav) - 24px)}
 }
 @media(max-width:520px){.pcard .profile-header{align-items:center!important}.up-actions{justify-content:center}}
 </style>
@@ -3142,7 +3270,7 @@ body.on-reels .app-shell{padding-bottom:var(--nav)}
 .emoji-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .emoji-pick button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:1.4rem}
 .emoji-pick button.on{border:2px solid var(--gold);background:#FFE9E6}
-@media(max-width:600px){.deck{height:clamp(300px,calc(100vh - 480px),520px);height:clamp(300px,calc(100dvh - 480px),520px);min-height:300px}.d-btn{width:56px;height:56px}.d-btn.like{width:64px;height:64px}.sc-initial{font-size:6rem}.deck-actions{margin-top:8px}.deck{height:clamp(220px,calc(100vh - var(--nav) - 320px),520px);height:clamp(220px,calc(100dvh - var(--nav) - 320px),520px)}}
+@media(max-width:600px){.deck{height:clamp(300px,calc(100vh - 480px),520px);height:clamp(300px,calc(var(--app-h,100dvh) - 480px),520px);min-height:300px}.d-btn{width:56px;height:56px}.d-btn.like{width:64px;height:64px}.sc-initial{font-size:6rem}.deck-actions{margin-top:8px}.deck{height:clamp(220px,calc(100vh - var(--nav) - 320px),520px);height:clamp(220px,calc(var(--app-h,100dvh) - var(--nav) - 320px),520px)}}
 a.support-row,a.support-row *{text-decoration:none!important}
 </style>
 
@@ -3398,7 +3526,7 @@ a{color:var(--softpink)}
 .deck-filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;justify-content:flex-start}
 .deck-filters::-webkit-scrollbar{display:none}
 .deck-filters button{flex:0 0 auto}
-@media(max-width:600px){.deck-filters button{padding:7px 12px;font-size:.78rem}.deck{height:clamp(280px,calc(100vh - 500px),520px);height:clamp(280px,calc(100dvh - 500px),520px);min-height:280px}.d-btn{width:54px;height:54px}.d-btn.like{width:66px;height:66px}}
+@media(max-width:600px){.deck-filters button{padding:7px 12px;font-size:.78rem}.deck{height:clamp(280px,calc(100vh - 500px),520px);height:clamp(280px,calc(var(--app-h,100dvh) - 500px),520px);min-height:280px}.d-btn{width:54px;height:54px}.d-btn.like{width:66px;height:66px}}
 .up-body{padding:16px 10px 0}
 /* profile posts: grid (rows and columns) */
 .post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
@@ -3514,8 +3642,8 @@ mark{background:rgba(255,61,110,.35);color:inherit;border-radius:3px;padding:0 2
 
 /* lightbox */
 #lightbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:grid;place-items:center}
-#lbBody{max-width:100vw;max-height:100dvh;display:grid;place-items:center;width:100%;height:100%}
-#lbBody img,#lbBody video{max-width:100%;max-height:100dvh;object-fit:contain}
+#lbBody{max-width:100vw;max-height:var(--app-h,100dvh);display:grid;place-items:center;width:100%;height:100%}
+#lbBody img,#lbBody video{max-width:100%;max-height:var(--app-h,100dvh);object-fit:contain}
 #lbClose{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:1.1rem}
 .lb-audio{display:grid;gap:18px;justify-items:center;color:#fff}.lb-mic{font-size:4rem}
 
@@ -3533,7 +3661,7 @@ mark{background:rgba(255,61,110,.35);color:inherit;border-radius:3px;padding:0 2
 /* group chat */
 .gc{position:fixed;inset:0;z-index:120;background:rgba(8,5,14,.65);display:grid;place-items:center}
 .gc-panel{--mine:#8B5CF6;--gcbg:#17121F;position:relative;width:min(100%,640px);height:100%;display:flex;flex-direction:column;background:var(--bg)}
-@media(min-width:800px){.gc-panel{height:min(calc(100dvh - 40px),820px);border-radius:22px;overflow:hidden;border:1px solid var(--line)}}
+@media(min-width:800px){.gc-panel{height:min(calc(var(--app-h,100dvh) - 40px),820px);border-radius:22px;overflow:hidden;border:1px solid var(--line)}}
 .gc-head{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:var(--card);border-bottom:1px solid var(--line);flex:0 0 auto}
 .gc-title{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;text-align:left;padding:2px}
 .gc-title span{display:block;min-width:0}.gc-title b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gc-title small{display:block;color:var(--muted)}
@@ -3650,7 +3778,7 @@ img{-webkit-user-drag:none}
 body.on-reels .topbar{position:fixed;top:0;left:0;right:0;background:linear-gradient(rgba(8,5,14,.78),rgba(8,5,14,0));border-bottom:0;backdrop-filter:none;z-index:35}
 body.on-reels .app-shell{padding-bottom:0}
 #page-reels{padding:0;max-width:none}
-.reels-feed{height:calc(100vh - var(--nav));height:calc(100dvh - var(--nav));max-width:none;width:100%;margin:0;border-radius:0!important;background:#000}
+.reels-feed{height:calc(100vh - var(--nav));height:calc(var(--app-h,100dvh) - var(--nav));max-width:none;width:100%;margin:0;border-radius:0!important;background:#000}
 .reel,.reel-media,.reel-shade{background:transparent}
 .reel{background:#000}
 .reel-img,.reel-video{object-fit:cover}
@@ -3795,7 +3923,7 @@ body.on-reels .app-shell{padding-bottom:0}
 .composer-sheet #postText{flex:1 1 auto;min-height:120px}
 .composer-sheet #publishPost{margin-top:auto;position:sticky;bottom:0}
 /* upload banner */
-.up-banner{position:fixed;top:calc(var(--topbar) + env(safe-area-inset-top) + 6px);left:12px;right:12px;max-width:520px;margin:0 auto;z-index:65;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.5);overflow:hidden}
+.up-banner{position:fixed;top:calc(var(--topbar) + 6px);left:12px;right:12px;max-width:520px;margin:0 auto;z-index:65;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.5);overflow:hidden}
 .up-row{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .up-txt{flex:1;min-width:0}.up-txt b{display:block;color:#fff}.up-txt small{display:block;color:var(--muted);margin-top:2px}
 .up-spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--pink);animation:vbspin .8s linear infinite;flex:0 0 auto}
@@ -3828,7 +3956,7 @@ body.on-reels .app-shell{padding-bottom:0}
 
 
 /* Discover deck always leaves room for the buttons, even on small phones */
-@media(max-width:600px){.deck{height:clamp(220px,calc(100vh - var(--nav) - 410px),520px);height:clamp(220px,calc(100dvh - var(--nav) - 410px),520px);min-height:220px}}
+@media(max-width:600px){.deck{height:clamp(220px,calc(100vh - var(--nav) - 410px),520px);height:clamp(220px,calc(var(--app-h,100dvh) - var(--nav) - 410px),520px);min-height:220px}}
 @media(max-width:600px) and (max-height:720px){#page-friends .page-lead{display:none}#page-friends .page-title{font-size:1.5rem;margin-bottom:6px}#page-friends{padding-top:14px}.deck-filters{display:none}.sc-info h2{font-size:1.3rem}.d-btn{width:50px;height:50px}.d-btn.like{width:60px;height:60px}.deck-actions{margin-top:8px}}
 
 /* search box fits the smallest phones */
@@ -3863,7 +3991,90 @@ body.on-reels .app-shell{padding-bottom:0}
 .combo-opt.custom span{color:var(--softpink)}
 .combo-empty{padding:14px;color:var(--muted)}
 .reel,.reel *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.speed-ind{position:fixed;top:calc(var(--topbar) + env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:6px;background:rgba(10,6,20,.78);color:#fff;border-radius:999px;padding:8px 16px;font-size:1rem;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.speed-ind{position:fixed;top:calc(var(--topbar) + 8px);left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:6px;background:rgba(10,6,20,.78);color:#fff;border-radius:999px;padding:8px 16px;font-size:1rem;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .speed-ind svg{width:18px;height:18px;fill:#fff}
+
+</style>
+<style>
+/* ===== update 15: every screen size, iPhone notch + home bar + keyboard ===== */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--topbar-h:64px;--topbar:calc(var(--topbar-h) + var(--sat))}
+@media(min-width:801px){:root{--topbar-h:76px}}
+@media(max-height:500px) and (orientation:landscape){:root{--topbar-h:50px}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@supports not (overflow:clip){#page-userprofile,#page-profile{overflow-x:hidden}}
+/* top bar sits below the status bar / notch; side notch in landscape */
+.topbar{box-sizing:border-box;height:var(--topbar);padding-top:var(--sat);padding-left:max(clamp(12px,4vw,64px),var(--sal));padding-right:max(clamp(12px,4vw,64px),var(--sar))}
+.app-shell{padding-left:var(--sal);padding-right:var(--sar);min-height:calc(100vh - var(--topbar));min-height:calc(var(--app-h,100dvh) - var(--topbar))}
+.bottom-nav{padding-left:max(8px,var(--sal));padding-right:max(8px,var(--sar))}
+.up-banner,.speed-ind{top:calc(var(--topbar) + 8px)}
+/* reels buttons and text stay clear of the side notch */
+.reel-info{left:calc(14px + var(--sal));right:calc(84px + var(--sar))}
+.reel-actions{right:calc(10px + var(--sar))}
+.reel-mute{right:calc(12px + var(--sar))}
+.fab{left:calc(14px + var(--sal))!important}
+.up-back{left:calc(16px + var(--sal))}
+/* full-screen layers: safe areas */
+#searchOv .so-top{padding-left:max(10px,var(--sal));padding-right:max(10px,var(--sar))}
+.so-body{padding-bottom:calc(30px + var(--sab))}
+.gc-head{padding-left:max(8px,var(--sal));padding-right:max(8px,var(--sar))}
+.gc-compose{padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar)}
+.gi-panel{padding-bottom:calc(40px + var(--sab))}
+.gi-head{padding-left:max(8px,var(--sal));padding-right:max(8px,var(--sar))}
+.ui-sheet .share-foot,#uiSheetFoot{padding-bottom:max(0px,var(--sab))}
+/* group chat: the panel is exactly the screen tall (the message box was being pushed off the bottom) */
+.gc{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);grid-template-rows:minmax(0,1fr);align-items:stretch}
+@media(max-width:700px){.gc{background:var(--bg)}.gc-panel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;border:0}}
+@media(min-width:701px){.gc-panel{align-self:center;height:min(calc(var(--app-h,100dvh) - 40px),820px)}}
+/* one-to-one chat on phones: its own full screen, no tab bar in the way (like WhatsApp) */
+@media(max-width:800px),(max-height:500px){
+  body.chat-active .topbar,body.chat-active .bottom-nav,body.chat-active .fab{display:none!important}
+  body.chat-active .app-shell{padding:0;min-height:0}
+  body.chat-active #page-chats{padding:0;margin:0;max-width:none}
+  body.chat-active .chat-layout{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,var(--app-h,100dvh))!important;min-height:0!important;margin:0!important;border:0;border-radius:0;z-index:60;background:var(--bg);box-sizing:border-box;padding-left:var(--sal);padding-right:var(--sar)}
+  body.chat-active #chatHeader{padding-top:calc(10px + var(--sat));padding-left:max(12px,var(--sal));padding-right:max(12px,var(--sar))}
+  body.chat-active .chat-compose{padding-bottom:calc(8px + var(--sab));padding-left:max(8px,var(--sal));padding-right:max(8px,var(--sar))}
+  body.chat-active.kb-open .chat-compose{padding-bottom:8px}
+}
+body.kb-open .gc-compose{padding-bottom:0}
+/* keyboard open: dialogs and the post page follow the visible area so buttons stay above the keyboard */
+body.kb-open .ui-sheet{top:calc(var(--vvt,0px) + var(--vvh)/2);max-height:calc(var(--vvh) - 24px)}
+body.kb-open .composer-sheet:not(.hidden){top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh)!important}
+/* landscape phones: compact bars so there is room for content */
+@media(max-height:500px) and (orientation:landscape){
+  .bottom-nav{padding-top:3px;padding-bottom:calc(3px + var(--sab))}
+  .nav-item{gap:1px;padding:2px 4px}
+  .nav-item .nav-icon{font-size:1.1rem}
+  .topbar .brand{font-size:1.25rem}
+}
+
+</style>
+<style>
+/* short screens (phones turned sideways): dialogs use the space well */
+@media(max-height:500px){
+  .ui-sheet{max-height:calc(var(--app-h,100dvh) - 12px)}
+  .ui-sheet-head{padding:8px 16px}
+  .share-foot,#uiSheetFoot .share-foot{padding-top:8px;padding-bottom:calc(8px + var(--sab))}
+  #uiSheetBody{min-height:90px}
+  .composer-sheet:not(.hidden){padding-top:calc(6px + var(--sat))!important}
+  .composer-sheet #postText{min-height:70px}
+}
+</style>
+<style>
+/* the top bar stays pinned while you scroll (a hidden-overflow body used to stop that) */
+html{overflow-x:hidden}
+body{overflow-x:visible}
+@supports (overflow:clip){body{overflow-x:clip}}
+/* no search / bell while signing up or setting up your profile */
+body.no-app #bellBtn,body.no-app #headerSearch{display:none!important}
+</style>
+<style>
+/* ===== update 16: push notification card ===== */
+.push-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+.push-card b{display:block;color:#fff;font-size:1.02rem}
+.push-card p{margin:6px 0 12px;color:var(--ink2,#C9C3D6);line-height:1.45;font-size:.92rem}
+.push-card.on{border-color:rgba(34,197,94,.55)}
+.push-card.denied,.push-card.needs-install{border-color:rgba(255,61,110,.5)}
+.push-btns{display:flex;gap:8px;flex-wrap:wrap}.push-btns .btn{flex:1 1 140px;margin:0}
+.push-ding{margin-top:12px;padding:10px 0 0;border-top:1px solid var(--line)}
 
 </style>

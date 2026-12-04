@@ -101,3 +101,11 @@ It works on a brand-new project AND can be re-run on an existing one (the old co
 - Touch and hold a video in Reels to play it at 2x; let go to return to normal. Tapping still pauses and plays.
 - Double-tap Reels, Discover, Messages, Explore or Profile in the bottom bar to refresh that page and jump to the top (Reels loads fresh reels).
 - Contacts: iPhone/Safari does not allow websites to read contacts (Apple's rule). The app now explains this and offers Share / Copy invite link.
+
+## Update: push notifications with sound on the lock screen, and every screen size
+- NEW FILE `sw.js` (must sit next to index.html): the service worker that shows notifications when the app is closed or the phone is locked.
+- Database + cloud function are ALREADY deployed on your VIBEITY project (migration 11 and the function `send-push`). Nothing to run. Private keys are stored only in your database table `push_config` (nobody can read it from the app).
+- Turn it on: open VIBEITY -> Settings -> Notifications -> "Turn on". On iPhone this ONLY works from the Home Screen app (iOS 16.4 or newer): Safari -> Share -> Add to Home Screen -> open from the new icon -> Settings -> Notifications -> Turn on -> Allow.
+- The sound is your phone's own notification sound. It follows your phone's volume, the silent switch and Focus / Do Not Disturb. A website cannot override that.
+- Today pushes are sent for likes, comments and replies. Messages will get push the same way when chats move to the database (Phase 5).
+- Layout: the app now keeps clear of the iPhone notch / Dynamic Island, the home bar, the side notch in landscape and the keyboard. Chats open full-screen on phones.
