@@ -920,7 +920,7 @@ function clock(ts){return new Date(ts).toLocaleTimeString([],{hour:"numeric",min
   }
   const sheetBody=h=>`<div class="sheet-body-pad">${h}</div>`;
   function accountSheet(){const u=currentUser(),it=u.intent||"";U.openSheet("Account",sheetBody(`<p class="sheet-p"><b>I'm here for</b></p><div class="int-row"><button class="int ${it==="relationship"?"on":""}" data-intent="relationship">♥ Relationship</button><button class="int ${it==="friendship"?"on":""}" data-intent="friendship">👋 Friendship</button></div><button class="btn btn-outline btn-full" data-editprofile>Edit name, bio and photo</button>`),"")}
-  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody('<div class="push-card" id="pushCard">Checking…</div>'+[["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-notif-test>Send a test notification</button><button class="btn btn-outline btn-full" type="button" data-install-help>Add VIBEITY to my home screen</button><p class="sheet-p">You get a notification for every new message, like and comment unless you turn it off above.</p>`),"")}
+  function notifySheet(){const u=currentUser();u.prefs=u.prefs||{matches:true,messages:true,likes:true};const p=u.prefs;U.openSheet("Notifications",sheetBody('<div class="push-card" id="pushCard">Checking…</div>'+[["matches","New matches"],["messages","Messages"],["likes","Likes and comments"]].map(([k,l])=>`<label class="switch-row"><span>${l}</span><input type="checkbox" data-pref="${k}" ${p[k]!==false?"checked":""}></label>`).join("")+`<button class="btn btn-outline btn-full" type="button" data-install-help>Add VIBEITY to my home screen</button><p class="sheet-p">You get a notification for every new message, like and comment unless you turn it off above.</p>`),"")}
   function privacySheet(){const u=currentUser();U.openSheet("Privacy",sheetBody(`<p class="sheet-p">Choose who can see your page and posts.</p><select id="privSel"><option value="public" ${u.privacy!=="private"?"selected":""}>Public: anyone can view my page</option><option value="private" ${u.privacy==="private"?"selected":""}>Private: friends only</option></select>`),"")}
   function termsSheet(){U.openSheet("Info and Terms",sheetBody(`<p class="sheet-p"><b>VIBEITY</b> by BhigC Graphix.</p><p class="sheet-p">The final Terms and Conditions, Data Policy and Community Guidelines will be published here before launch.</p>`),"")}
   settingsSec.addEventListener("click",e=>{
@@ -2768,7 +2768,7 @@ async function vbContactsPermission(u,buttons){
 
   /* ---------- Settings > Notifications card ---------- */
   const TXT={
-    on:["Push notifications are ON for this phone","You get a pop-up with a sound for likes, comments and replies, even when your screen is locked.",[["Send me a test","test"],["Turn off","off"]]],
+    on:["Push notifications are ON for this phone","You get a pop-up with a sound for likes, comments and replies, even when your screen is locked.",[["Turn off","off"]]],
     off:["Turn on push notifications","Get a pop-up with a sound for likes, comments and replies, even when your screen is locked.",[["Turn on","on"]]],
     denied:["Notifications are blocked on this phone","Open your phone's Settings, find VIBEITY (or your browser), allow Notifications, then come back here and tap Turn on.",[["Try again","on"]]],
     "needs-install":["Add VIBEITY to your Home Screen first","On iPhone, notifications only work from the Home Screen app (iOS 16.4 or newer). It takes 20 seconds.",[["Show me how","install"]]],
@@ -2778,7 +2778,7 @@ async function vbContactsPermission(u,buttons){
     const c=document.getElementById("pushCard");if(!c)return;
     const st=await status(),[t,d,btns]=TXT[st]||TXT.unsupported,ding=localStorage.getItem("vb_ding")!=="off";
     c.className="push-card "+st;
-    c.innerHTML=`<b>${escapeHTML(t)}</b><p>${escapeHTML(d)}</p><div class="push-btns">${btns.map(([l,a],i)=>`<button type="button" class="${i===0?"btn btn-primary":"btn btn-outline"}" data-push="${a}">${l}</button>`).join("")}</div><label class="switch-row push-ding"><span>Play a chime inside the app</span><input type="checkbox" id="vbDingSwitch" ${ding?"checked":""}></label>`;
+    c.innerHTML=`<b>${escapeHTML(t)}</b><p>${escapeHTML(d)}</p><div class="push-btns">${btns.map(([l,a],i)=>`<button type="button" class="${a==="off"?"btn btn-outline":"btn btn-primary"}" data-push="${a}">${l}</button>`).join("")}</div><label class="switch-row push-ding"><span>Play a chime inside the app</span><input type="checkbox" id="vbDingSwitch" ${ding?"checked":""}></label>`;
   }
   new MutationObserver(()=>{const c=document.getElementById("pushCard");if(c&&!c.dataset.ready){c.dataset.ready="1";renderCard()}}).observe(document.body,{childList:true,subtree:true});
   const MSG={"needs-install":"Add VIBEITY to your Home Screen first.",unsupported:"This browser can't do push notifications.",denied:"Notifications are blocked. Allow them in your phone's settings.",dismissed:"Notifications were not allowed."};
@@ -2789,7 +2789,6 @@ async function vbContactsPermission(u,buttons){
     try{
       if(a==="on"){if(!cloudOn()){toast("Log in to turn on notifications.");return}await enable();toast("Push notifications are on.")}
       else if(a==="off"){await disable();toast("Push notifications are off for this phone.")}
-      else if(a==="test"){const {error}=await vibeitySupabase.rpc("send_test_push");if(error)throw error;if(window.vbDing)vbDing();toast("Test sent. It should pop up in a few seconds. Try locking your screen!")}
     }catch(err){console.error(err);toast(MSG[err.message]||"Couldn't do that: "+(err.message||err))}
     finally{b.disabled=false;const c=document.getElementById("pushCard");if(c)renderCard()}
   });
