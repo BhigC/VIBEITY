@@ -35,13 +35,10 @@
     .sponsor{margin-top:clamp(24px,5vh,48px);opacity:0;transform:translateY(18px);animation:vbSponsorUp .8s cubic-bezier(.2,.8,.2,1) 2.1s forwards}
     .sponsor-caption{font-size:clamp(.9rem,2.4vw,1.15rem);color:#A9A3C2;font-weight:600}
     .sponsor-name{margin-top:10px;font-family:"Kaushan Script","Brush Script MT",cursive;font-size:clamp(1.4rem,4vw,2.2rem);line-height:1.2;color:#fff}
-    .splash-bar{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));width:min(60vw,240px);height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;transform:translateX(-50%);z-index:1}
-    .splash-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FF3D6E,#8B5CF6);animation:vbBar 4.2s linear forwards}
     @keyframes vbLogoPop{0%{opacity:0;transform:scale(.4) rotate(-14deg)}70%{opacity:1;transform:scale(1.08) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
     @keyframes vbGlow{from{filter:drop-shadow(0 10px 24px rgba(255,61,110,.35))}to{filter:drop-shadow(0 14px 42px rgba(139,92,246,.7))}}
     @keyframes vbWordUp{to{opacity:1;transform:translateY(0)}}
     @keyframes vbSponsorUp{to{opacity:1;transform:translateY(0)}}
-    @keyframes vbBar{to{width:100%}}
     @keyframes vbOrbA{from{transform:translate(0,0) scale(1)}to{transform:translate(-6vw,5vw) scale(1.08)}}
     @keyframes vbOrbB{from{transform:translate(0,0) scale(1)}to{transform:translate(6vw,-5vw) scale(1.1)}}
     #splash.leaving{opacity:0;transform:scale(1.06);pointer-events:none}
@@ -160,7 +157,7 @@
         <div class="sponsor-name">BhigC</div>
       </div>
     </div>
-    <div class="splash-bar"><i></i></div>
+    
   </section>
 
   <main id="app" class="hidden">
